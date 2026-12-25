@@ -13,16 +13,16 @@ supabase/functions/
   cache/index.ts
 ```
 
-Self-contained Deno TypeScript (`std@0.168.0` serve, `@supabase/supabase-js@2` via esm.sh). No `deno.json`. No migrations are shipped: the deployer provides the database schema and auth (share code, not a deployment).
+Self-contained Deno TypeScript (`std@0.168.0` serve, `@supabase/supabase-js@2` via esm.sh). No `deno.json`. **Sharable, not deployable as-is.** No migrations, SQL, auth, or RLS/access policies are shipped: the deployer provides the database schemata in their own DB, plus authentication/RLS/access policies.
 
 Routing: the function strips `/cache` from the path. Deploy under that name: `supabase functions deploy cache`.
 
 ## Environment
 
-Names only — set values as Supabase secrets, never in the repo:
+`PLACEHOLDER_*` secret variable names are **intentional**: shared code must not bake in real secret variable names. Substitute your own names in code and `.env.example` before deploying, or set secrets under the placeholder names in your own environment. Values never go in the repo:
 
 | `SUPABASE_URL` | Project URL |
-| `PLACEHOLDER_SUPABASE_SERVICE_ROLE_KEY` | Server-side only; never ship to clients |
+| `PLACEHOLDER_SUPABASE_SERVICE_ROLE_KEY` | Placeholder — substitute your own secret variable name; server-side only, never ship to clients |
 | `PLACEHOLDER_APP_SUPABASE_SERVICE_ROLE_KEY` | Fallback name if the above is unset |
 
 ## Tables (deployer-provided schema)
@@ -31,14 +31,14 @@ No migrations or SQL are shipped. The deployer creates, in their own
 database, `shared_cache` with the columns the code uses: `id`,
 `cache_key` (unique), `project`, `data` (JSONB), `tags` (text array),
 `created_at`, `expires_at`, `access_count`, `last_accessed_at`.
-Indexes, expiry cleanup, access policies, and auth are the deployer's
-choice for their deployment.
+Indexes, expiry cleanup, RLS/access policies, and auth must be
+provided by the deployer in their own database/deployment.
 
 ## Deploy
 
 ```bash
 supabase link --project-ref <ref>
-# deployer: provide schema + auth, set secrets first (see Tables)
+# deployer first: create schemata in your DB, add auth/RLS, substitute PLACEHOLDER_* secret names (see above)
 supabase functions deploy cache
 supabase functions serve cache   # local run
 ```
